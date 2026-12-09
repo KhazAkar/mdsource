@@ -1,0 +1,78 @@
+--- a/parser/parser.go
++++ b/parser/parser.go
+@@ -1026,10 +1026,21 @@
+ 					blocks := pc.OpenedBlocks()
+ 					pc.SetOpenedBlocks(blocks[0 : len(blocks)-1])
+ 					if p.transformParagraph(last.(*ast.Paragraph), reader, pc) {
+-						// Paragraph has been transformed.
+-						// So this parser is considered as failing.
+-						continuable = false
+-						goto retry
++						trailing := parent.LastChild()
++						_, isSetext := bp.(*setextHeadingParser)
++						if !isSetext || trailing == nil ||
++							trailing.Kind() != ast.KindLinkReferenceDefinition ||
++							len(util.TrimRightSpace(line[pos:])) != 1 || line[pos] != '-' {
++							continuable = false
++							goto retry
++						}
++						// A bare list marker cannot interrupt the paragraph
++						// that contained the reference definition.
++						pc.Set(temporaryParagraphKey, nil)
++						bp = NewParagraphParser()
++						node, state = bp.Open(parent, reader, pc)
++						node.SetPos(blockPos.Start + pos)
++						last = nil
+ 					}
+ 				}
+ 			}
+--- /dev/null
++++ b/setext_reference_test.go
+@@ -0,0 +1,47 @@
++package goldmark_test
++
++import (
++	"bytes"
++	"testing"
++
++	"github.com/yuin/goldmark"
++)
++
++func TestBareDashAfterLinkReferenceDefinition(t *testing.T) {
++	for _, tc := range []struct {
++		name     string
++		markdown string
++		html     string
++	}{
++		{
++			"fence after dash",
++			"[ref]: /url\n-\n  ~~~\nexample\n  ~~~\n",
++			"<p>-</p>\n<pre><code>example\n</code></pre>\n",
++		},
++		{
++			"inside quote",
++			"> [ref]: /url\n> -\n>   ~~~\n> example\n>   ~~~\n",
++			"<blockquote>\n<p>-</p>\n<pre><code>example\n</code></pre>\n</blockquote>\n",
++		},
++		{
++			"blank before dash",
++			"[ref]: /url\n\n-\n",
++			"<ul>\n<li></li>\n</ul>\n",
++		},
++		{
++			"heading after reference",
++			"[ref]: /url\nHeading\n-\n",
++			"<h2>Heading</h2>\n",
++		},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			var html bytes.Buffer
++			if err := goldmark.Convert([]byte(tc.markdown), &html); err != nil {
++				t.Fatal(err)
++			}
++			if got := html.String(); got != tc.html {
++				t.Errorf("HTML = %q, want %q", got, tc.html)
++			}
++		})
++	}
++}
