@@ -21,3 +21,13 @@ proxy; the candidate revisions are not available from GitLab.
 
 See the [verification steps](lode/practices.md) and the
 [design decision](lode/adr/ADR-2026-12-09-001.md).
+
+## License
+
+The mdsource wrapper is licensed under the GNU General Public License,
+version 3 or (at your option) any later version (GPL-3.0-or-later).
+See [LICENSE](LICENSE).
+
+Goldmark is MIT-licensed. Its upstream [copyright and MIT permission
+notice](patches/LICENSE.goldmark) is included alongside the Goldmark
+patch copies.

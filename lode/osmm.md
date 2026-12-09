@@ -5,7 +5,7 @@
 | Dimension | Review status |
 | --- | --- |
 | Product identification | [Technical summary](summary.md) |
-| License | Wrapper license not selected; fork keeps upstream MIT license. |
+| License | [Wrapper: GPL-3.0-or-later](../LICENSE); [Goldmark: upstream MIT notice](../patches/LICENSE.goldmark). |
 | Documentation | [Lode map](lode-map.md) |
 | Installability | Versioned private proxy; no hosted Go pin yet. |
 | Testing | [Go, parser, and consumer checks](practices.md#testing) |
