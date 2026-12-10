@@ -1,0 +1,52 @@
+--- a/parser/list.go
++++ b/parser/list.go
+@@ -239,7 +239,8 @@
+ 	//   foo
+ 	//
+ 	// -> 1 list with 1 blank items and 1 paragraph
+-	if pc.Get(emptyListItemWithBlankLines) != nil {
++	// A nested empty item can also set the flag.
++	if lastIsEmpty && pc.Get(emptyListItemWithBlankLines) != nil {
+ 		return Close
+ 	}
+ 	return Continue | HasChildren
+--- /dev/null
++++ b/list_nested_blank_test.go
+@@ -0,0 +1,37 @@
++package goldmark_test
++
++import (
++	"bytes"
++	"testing"
++
++	"github.com/yuin/goldmark"
++)
++
++func TestBlankAfterEmptyNestedItem(t *testing.T) {
++	for _, tc := range []struct {
++		name     string
++		markdown string
++		html     string
++	}{
++		{
++			"fence remains in outer item",
++			"- +\n\n    ~~~\n  example\n    ~~~\n",
++			"<ul>\n<li>\n<ul>\n<li></li>\n</ul>\n<pre><code>example\n</code></pre>\n</li>\n</ul>\n",
++		},
++		{
++			"empty outer item still ends",
++			"-\n\n  example\n",
++			"<ul>\n<li></li>\n</ul>\n<p>example</p>\n",
++		},
++	} {
++		t.Run(tc.name, func(t *testing.T) {
++			var html bytes.Buffer
++			if err := goldmark.Convert([]byte(tc.markdown), &html); err != nil {
++				t.Fatal(err)
++			}
++			if got := html.String(); got != tc.html {
++				t.Errorf("HTML = %q, want %q", got, tc.html)
++			}
++		})
++	}
++}
